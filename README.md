@@ -21,3 +21,7 @@ O plugin pode executar ordens e transferências sem confirmação local. Rever a
 ## Integridade
 
 SHA-256 do instalador: `17675af1f11429098cf45b76305b27071956ac54679ada7c86a1754628539158`.
+
+## Aplicação de exemplo
+
+[Descarregar BinanceMCP.spk](https://raw.githubusercontent.com/DanielFigueiredo1992/BinanceMCP-DroidScript/main/BinanceMCP.spk). Importar o projeto de exemplo no DroidScript para experimentar a interface, a autenticação e a conversa. O funcionamento da aplicação de exemplo ainda não foi testado.
