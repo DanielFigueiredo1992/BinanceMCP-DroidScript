@@ -1,1 +1,23 @@
-# BinanceMCP-DroidScript
+# BinanceMCP para DroidScript
+
+Plugin JavaScript BinanceMCP 1.0.0 para DroidScript.
+
+## Instalação
+
+1. [Descarregar BinanceMCP.ppk](https://raw.githubusercontent.com/DanielFigueiredo1992/BinanceMCP-DroidScript/main/BinanceMCP.ppk).
+2. Abrir o pacote `.ppk` com o instalador de plugins do DroidScript.
+3. Carregar o plugin no projeto:
+
+```javascript
+app.LoadPlugin("BinanceMCP");
+```
+
+A integridade do pacote foi verificada. A instalação num dispositivo Android real ainda não foi testada.
+
+## Segurança
+
+O plugin pode executar ordens e transferências sem confirmação local. Rever as permissões e o código antes de ligar uma conta. Não publicar tokens nem credenciais.
+
+## Integridade
+
+SHA-256 do instalador: `17675af1f11429098cf45b76305b27071956ac54679ada7c86a1754628539158`.
