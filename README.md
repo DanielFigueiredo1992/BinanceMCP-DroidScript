@@ -20,7 +20,7 @@ O plugin pode executar ordens e transferências sem confirmação local. Rever a
 
 ## Integridade
 
-SHA-256 do instalador: `0e2875776ed5f9371099b436bbbfb06f840240423c58ae846da21f95415d9372`.
+SHA-256 do instalador: `17675af1f11429098cf45b76305b27071956ac54679ada7c86a1754628539158`.
 
 ## Aplicação de exemplo
 
@@ -28,4 +28,4 @@ SHA-256 do instalador: `0e2875776ed5f9371099b436bbbfb06f840240423c58ae846da21f95
 
 ## Documentação do plugin
 
-O menu de plugins do DroidScript inclui a referência completa da API 1.0.0, com métodos, argumentos, retornos, estados, eventos, exemplos, limites e resolução de problemas. Esta revisão altera apenas a documentação HTML interna do PPK; o código e a versão do plugin permanecem iguais.
+O PPK principal foi restaurado para a versão cuja instalação foi confirmada. A referência ampliada fica disponível em [BinanceMCP.html](docs/BinanceMCP.html). A revisão experimental [teste/BinanceMCP.ppk](https://raw.githubusercontent.com/DanielFigueiredo1992/BinanceMCP-DroidScript/main/teste/BinanceMCP.ppk) preserva a estrutura HTML original e acrescenta documentação simples, sem CSS. A instalação e apresentação da revisão experimental no menu ainda não foram verificadas em Android.

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BinanceMCP 1.0.0 — Referência da API</title><style>
+body{font-family:system-ui,sans-serif;line-height:1.55;margin:20px auto;padding:0 16px;max-width:780px;color:#20242a;background:#fff}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid #d5dce3;padding-bottom:7px;margin-top:32px}h3{margin-top:24px}code,pre{font-family:monospace}code{overflow-wrap:anywhere}pre{padding:12px;background:#eef2f6;border-radius:6px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}a{color:#1454a0}nav a{display:inline-block;margin:4px 12px 4px 0}.notice{border-left:4px solid #b66b13;background:#fff4db;padding:10px 14px}dt{font-weight:bold;margin-top:9px}dd{margin-left:18px}li{margin:4px 0}table{border-collapse:collapse;width:100%;font-size:.92em}th,td{text-align:left;border:1px solid #d5dce3;padding:8px;vertical-align:top}th{background:#eef2f6}@media(prefers-color-scheme:dark){body{color:#e8edf2;background:#181b20}a{color:#9bc8ff}pre,th{background:#28313c}.notice{background:#49381d}h2,th,td{border-color:#49525c}}</style></head>
+<body><h1>BinanceMCP 1.0.0</h1><p>Cliente ChatGPT e Binance MCP para DroidScript. Permite conversar com o ChatGPT e consultar ou utilizar ferramentas da Binance através de uma sessão autorizada.</p>
+<nav><a href="#inicio">Introdução</a><a href="#api">Métodos</a><a href="#estado">Estado</a><a href="#eventos">Eventos</a><a href="#exemplo">Exemplo</a><a href="#sessoes">Sessões</a><a href="#erros">Erros</a><a href="#limites">Limites</a></nav>
+<div class="notice"><strong>Atenção:</strong> o plugin pode executar ordens e transferências sem uma confirmação local adicional. Revê os pedidos, as permissões e os resultados. Uma operação enviada pode ser executada mesmo que a conversa seja interrompida. Não uses fundos reais para testar a interface.</div>
+<h2 id="inicio">1. Inicialização</h2><p>Instala o PPK no DroidScript e carrega o plugin antes de criar a instância. Usa apenas uma instância por aplicação. A criação só prepara o cliente; chama <code>Start()</code> e aguarda antes de iniciar outras operações.</p>
+<pre>app.LoadPlugin("BinanceMCP");
+let cliente;
+async function OnStart() {
+    cliente = app.CreateBinanceMCP({
+        onMessage: (autor, texto) =&gt; app.Alert(autor + ": " + texto)
+    });
+    await cliente.Start();
+}</pre>
+<h3>app.CreateBinanceMCP(eventos = {})</h3><dl><dt>Argumento</dt><dd><code>eventos</code> (objeto opcional) — funções de retorno descritas na secção Eventos.</dd><dt>Retorno</dt><dd>Objeto cliente com os nove métodos abaixo. Não é uma promessa.</dd></dl>
+<h2 id="api">2. Referência dos métodos públicos</h2>
+<h3>Start()</h3><p><strong>Retorno:</strong> Promise&lt;void&gt;.</p><p>Inicializa o cofre local e tenta recuperar as sessões ChatGPT e Binance. Chamadas repetidas devolvem a mesma promessa de inicialização. Aguarda a conclusão antes de usar os restantes métodos. Uma recuperação falhada não significa necessariamente que toda a inicialização falhou: consulta o estado e os eventos.</p><pre>await cliente.Start();
+const estado = cliente.GetStatus();</pre>
+<h3>ChatGPT()</h3><p><strong>Argumentos:</strong> nenhum. <strong>Retorno:</strong> não fornece um resultado uniforme de autenticação; pode devolver uma promessa no primeiro login ou abrir um diálogo.</p><p>Inicia a autenticação no navegador ou apresenta um diálogo com opções para voltar à última conta, usar outra conta ou espaço de trabalho, rever permissões e desligar o ChatGPT. Não atua enquanto o cliente ainda não estiver pronto, houver um login ou renovação em curso, uma conversa ativa ou uma ligação Binance a estabelecer-se. Usa os eventos e <code>GetStatus()</code> para acompanhar a conclusão.</p><pre>cliente.ChatGPT();</pre>
+<h3>Binance()</h3><p><strong>Argumentos:</strong> nenhum. <strong>Retorno:</strong> promessa durante o início da ligação, ou <code>undefined</code> ao desligar, cancelar ou ignorar o pedido.</p><p>Alterna entre ligar, cancelar e desligar a Binance. Se não existir sessão ativa ou pendente, inicia OAuth no navegador; se existir, cancela ou desliga. Não atua antes de <code>Start()</code> nem durante uma conversa ou uma autenticação ChatGPT pendente. O início de ligação não garante que o login esteja concluído: aguarda o evento <code>onStatus</code>.</p><pre>cliente.Binance();</pre>
+<h3>Send(texto)</h3><p><strong>Argumento:</strong> texto da mensagem (string). <strong>Retorno:</strong> Promise&lt;string | undefined&gt; na execução normal; em falhas de autenticação pode apresentar um alerta e não devolver resposta textual.</p><p>Envia uma mensagem, tenta garantir uma sessão ChatGPT válida, mantém o histórico em memória e chama ferramentas Binance quando disponíveis e necessárias. Não envia uma mensagem vazia nem aceita uma segunda conversa simultânea. Os eventos dão acesso às mensagens e ao estado de ocupação. Sem Binance ligada, é possível conversar com o ChatGPT sem ferramentas Binance.</p><pre>const resposta = await cliente.Send("Explica o que é uma ordem limitada, sem executar operações.");
+if (typeof resposta === "string") app.ShowPopup(resposta);</pre>
+<h3>Stop()</h3><p><strong>Retorno:</strong> boolean.</p><p>Devolve <code>true</code> se pediu a interrupção de um turno ativo; devolve <code>false</code> se não existir turno ativo ou este já tiver sido interrompido. Impede passos subsequentes quando possível. Não cancela ou reverte pedidos já enviados à Binance nem garante a interrupção de um pedido de rede em curso. Espera <code>onBusy(false)</code> antes de enviar outra mensagem.</p><pre>if (cliente.Stop()) app.ShowPopup("Interrupção pedida");</pre>
+<h3>Clear()</h3><p><strong>Retorno:</strong> void.</p><p>Limpa o histórico da conversa em memória e emite <code>onClear()</code>. Não faz nada durante uma conversa ativa. Não termina as sessões, não revoga autorizações e não altera as operações já efetuadas na Binance.</p><pre>cliente.Clear();</pre>
+<h3>GetTools()</h3><p><strong>Retorno:</strong> Array&lt;string&gt;.</p><p>Lista os nomes das ferramentas MCP presentes no catálogo Binance carregado localmente; devolve uma lista vazia quando não existe catálogo. O catálogo pode ser parcial e a disponibilidade das ferramentas depende das permissões e do serviço. Não devolve parâmetros, descrições nem permite chamar diretamente uma ferramenta.</p><pre>app.Alert(cliente.GetTools().join("\n") || "Sem ferramentas disponíveis");</pre>
+<h3>GetStatus()</h3><p><strong>Retorno:</strong> objeto com cinco propriedades booleanas. Pode ser consultado a qualquer momento. Ver a secção seguinte.</p><pre>app.Alert(JSON.stringify(cliente.GetStatus(), null, 2));</pre>
+<h3>GetVersion()</h3><p><strong>Retorno:</strong> string, atualmente <code>"1.0.0"</code>.</p><pre>app.Alert(cliente.GetVersion());</pre>
+<h2 id="estado">3. Estado do cliente</h2><table><thead><tr><th>Campo</th><th>Significado quando true</th></tr></thead><tbody>
+<tr><td><code>ready</code></td><td>A inicialização terminou; não garante autenticação.</td></tr>
+<tr><td><code>chat</code></td><td>Há um token ChatGPT local ainda dentro do prazo de validade. Não garante que o servidor o aceite.</td></tr>
+<tr><td><code>binance</code></td><td>Existe uma sessão Binance com catálogo MCP carregado.</td></tr>
+<tr><td><code>busy</code></td><td>Existe uma conversa ativa. Não abrange todos os processos de autenticação ou renovação.</td></tr>
+<tr><td><code>persistent</code></td><td>A inicialização terminou e o plugin não entrou no modo exclusivamente em memória.</td></tr></tbody></table><p>Não contém um campo de modelo, conta, saldo, permissões nem estado de autorização pendente. Usa os eventos adequados.</p>
+<h2 id="eventos">4. Eventos opcionais</h2><p>Regista as funções no objeto passado a <code>app.CreateBinanceMCP()</code>. O plugin chama apenas os eventos que sejam funções. Se uma função lançar uma exceção síncrona, apresenta um aviso de erro no evento. As funções não precisam de devolver valor.</p>
+<h3>onMessage(autor, texto)</h3><p><code>autor</code> e <code>texto</code>: strings. Recebe mensagens da conversa, notificações, detalhes de chamadas MCP e erros. Valores observados do autor: <code>Tu</code>, <code>ChatGPT</code>, <code>Sistema</code>, <code>Binance MCP</code> e <code>Erro</code>. Não representa necessariamente o resultado de uma operação. Evita guardar ou partilhar dados financeiros e parâmetros desnecessários.</p>
+<h3>onStatus(texto, acao)</h3><p><code>texto</code>: descrição do estado Binance. <code>acao</code>: texto de ação sugerido, como <code>Autorizar Binance</code>, <code>Cancelar</code>, <code>Aguarda</code> e <code>Desligar Binance</code>. Útil para atualizar o rótulo de estado e do botão. Não é um evento geral de estado ChatGPT.</p>
+<h3>onBusy(ocupado)</h3><p><code>ocupado</code>: boolean. <code>true</code> após o início de um turno; <code>false</code> quando o turno termina, falha ou é interrompido e o cliente volta ao estado de repouso. Permite alternar ou desativar os controlos da conversa.</p>
+<h3>onClear()</h3><p>Sem argumentos. O histórico foi limpo; atualiza a área de conversa. Também pode ocorrer quando a conta ChatGPT muda ou é desligada.</p>
+<h2 id="exemplo">5. Exemplo de aplicação</h2><p>Exemplo básico para preparar o cliente e acompanhar eventos. O botão de envio usa uma pergunta educativa, sem solicitar operações financeiras.</p><pre>app.LoadPlugin("BinanceMCP");
+let cliente;
+async function OnStart() {
+    const lay = app.CreateLayout("Linear", "FillXY");
+    const estado = app.AddText(lay, "A iniciar…", .95);
+    const chat = app.AddButton(lay, "Continue with ChatGPT", .95);
+    const binance = app.AddButton(lay, "Autorizar Binance", .95);
+    const log = app.AddText(lay, "", .95, .4, "Multiline,Left");
+    const enviar = app.AddButton(lay, "Testar conversa", .95);
+    const parar = app.AddButton(lay, "Parar", .95);
+    const limpar = app.AddButton(lay, "Limpar conversa", .95);
+    let texto = "";
+    cliente = app.CreateBinanceMCP({
+        onMessage(autor, msg) {
+            texto += autor + ": " + msg + "\n";
+            log.SetText(texto);
+        },
+        onStatus(msg, acao) {
+            estado.SetText(msg);
+            binance.SetText(acao);
+        },
+        onBusy(ocupado) {
+            enviar.SetEnabled(!ocupado);
+            chat.SetEnabled(!ocupado);
+            binance.SetEnabled(!ocupado);
+            limpar.SetEnabled(!ocupado);
+            parar.SetEnabled(ocupado);
+        },
+        onClear() { texto = ""; log.SetText(""); }
+    });
+    chat.SetOnTouch(() =&gt; cliente.ChatGPT());
+    binance.SetOnTouch(() =&gt; cliente.Binance());
+    enviar.SetOnTouch(() =&gt; cliente.Send("Explica o que é uma carteira spot."));
+    parar.SetOnTouch(() =&gt; cliente.Stop());
+    limpar.SetOnTouch(() =&gt; cliente.Clear());
+    [chat, binance, enviar, parar, limpar].forEach(b =&gt; b.SetEnabled(false));
+    app.AddLayout(lay);
+    await cliente.Start();
+    [chat, binance, enviar, limpar].forEach(b =&gt; b.SetEnabled(true));
+    if (!cliente.GetStatus().binance) estado.SetText("Pronto");
+}</pre>
+<h2 id="sessoes">6. Autenticação e persistência</h2><ul><li>Usa o navegador e OAuth, com retorno local à aplicação e validação de estado. É necessário acesso à rede e um ambiente DroidScript com Web Crypto, IndexedDB e as APIs utilizadas pelo plugin.</li><li>O modelo ChatGPT é escolhido automaticamente a partir dos modelos disponibilizados à conta. Não há método público para alterar o modelo diretamente.</li><li>O plugin tenta renovar a sessão ChatGPT quando necessário. Se falhar, volta a autenticar ou revê as permissões no diálogo.</li><li>As sessões são armazenadas de forma cifrada com AES-GCM e uma chave não exportável quando o armazenamento seguro está disponível. Caso contrário, o plugin assinala modo em memória: as novas sessões não persistem após fechar a aplicação.</li><li>O histórico da conversa permanece em memória; não existe método público para exportar ou restaurar esse histórico.</li><li>Desligar localmente uma sessão não equivale a revogar a autorização no servidor; revê as permissões diretamente nos serviços quando necessário.</li></ul>
+<h2 id="erros">7. Resolução de problemas</h2><dl><dt>Cliente não responde aos botões</dt><dd>Confirma <code>ready</code>, aguarda a inicialização e consulta <code>busy</code>. Pode também existir uma autorização pendente.</dd><dt>ChatGPT sem autorização / 403</dt><dd>Escolhe Rever permissões no diálogo ChatGPT e garante que a conta ou espaço de trabalho permite esta utilização.</dd><dt>Sessão expirada / 401</dt><dd>Volta a autenticar o serviço afetado.</dd><dt>Limite atingido / 429</dt><dd>Espera antes de voltar a tentar a conversa. Não repitas automaticamente operações financeiras incertas.</dd><dt>Catálogo vazio ou parcial</dt><dd>Confirma a ligação e as permissões da Binance; observa o estado recebido pelo evento.</dd><dt>Erro durante operação ou resultado incerto</dt><dd>Consulta diretamente o estado da operação na Binance antes de repetir. Uma interrupção não é prova de que a operação falhou.</dd></dl>
+<h2 id="limites">8. Limites e âmbito</h2><ul><li>Um turno de conversa de cada vez; temporizador de interrupção de 180 segundos após o início do turno. O pedido MCP em curso pode não ser interrompido imediatamente.</li><li>Máximo de 20 rondas de conversa e até 19 chamadas de ferramenta por turno, incluindo pesquisas de ferramentas; chamadas da última ronda são limitadas.</li><li>Tempo de espera inicial da autorização Binance: 300 segundos. Uma sessão expirada pode ser desligada automaticamente.</li><li>Não há método público para executar diretamente tools MCP, gerir ordens específicas, selecionar modelos, exportar tokens ou configurar um servidor MCP alternativo.</li><li>As ferramentas são descobertas em tempo de execução. Pedidos idênticos de alteração são bloqueados dentro do mesmo turno; falhas ou resultados incertos interrompem chamadas subsequentes do executor. Isto não garante ausência de duplicados entre turnos.</li><li>A autorização financeira depende dos serviços e permissões concedidas. A documentação não garante o funcionamento de endpoints externos ou de versões futuras do DroidScript.</li></ul>
+<p><small>Referência da API extraída do código BinanceMCP 1.0.0. Exemplos não executados num dispositivo Android.</small></p></body></html>
